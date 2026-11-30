@@ -82,3 +82,12 @@ Se incorporó la ruta `/new` en `GoRouter` junto con la pantalla `TaskFormScreen
 * **Validaciones personalizadas:** Exige que el título no esté vacío y tenga al menos 4 caracteres, y que la descripción contenga texto antes de permitir el envío.
 * **Fecha límite opcional (`showDatePicker`):** Permite seleccionar o quitar una fecha límite sin bloquear el guardado cuando se deja sin definir.
 * **Retorno del borrador:** Al validar correctamente, `TaskFormScreen` devuelve una instancia de `TaskDraft` mediante `context.pop(draft)` y `TaskListScreen` confirma la recepción mostrando un `SnackBar` con el título, prioridad y fecha elegida (sin persistir aún en la lista remota).
+
+## Operaciones CRUD remotas (Crear, Editar y Eliminar)
+
+Se completó el flujo de escritura en `TaskApiService`, `RemoteTaskRepository` y `TasksViewModel` mediante los verbos HTTP `POST`, `PATCH` y `DELETE`, confirmando cada operación con retroalimentación visual (`SnackBar` y diálogos):
+
+* **Crear (`POST /todos`):** Desde `TaskListScreen`, al completar `TaskFormScreen`, se envía un mapa JSON (`title`, `completed: false`, `userId`) y, tras recibir respuesta exitosa, la nueva tarea se añade a la lista en memoria mostrando el `SnackBar` *"Tarea creada"*.
+* **Editar (`PATCH /todos/:id`):** En `TaskDetailScreen`, tanto el cambio de estado como el botón **Editar título** (con un `AlertDialog` validado a un mínimo de 3 caracteres) envían la modificación mediante `updateTask(...)`, mostrando *"Estado actualizado"* o *"Tarea actualizada"* al confirmar.
+* **Eliminar (`DELETE /todos/:id`):** El botón **Eliminar tarea** solicita confirmación previa mediante un `AlertDialog`; solo si el usuario confirma, ejecuta `deleteTask(task.id)` y regresa automáticamente a la lista principal (`context.pop()`).
+* **Nota sobre simulación en JSONPlaceholder:** La API pública `jsonplaceholder.typicode.com` **simula las operaciones de escritura** (`POST`, `PATCH` y `DELETE` devuelven códigos HTTP `201`/`200` válidos, pero no persisten cambios reales en su base de datos). Por ello, `RemoteTaskRepository` mantiene los cambios en la lista local en memoria hasta que se vuelve a recargar desde el servidor (`GET /todos`).
