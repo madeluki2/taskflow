@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import 'tasks_view_model.dart';
 
 class TaskDraft {
   const TaskDraft({
@@ -77,6 +80,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isSaving = context.watch<TasksViewModel>().isSaving;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Nueva tarea')),
       body: Form(
@@ -86,6 +91,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
           children: [
             TextFormField(
               controller: _titleController,
+              enabled: !isSaving,
               textInputAction: TextInputAction.next,
               decoration: const InputDecoration(
                 labelText: 'Título de la tarea',
@@ -106,6 +112,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _descriptionController,
+              enabled: !isSaving,
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Descripción',
@@ -135,15 +142,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                     ),
                   )
                   .toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() => _selectedPriority = value);
-                }
-              },
+              onChanged: isSaving
+                  ? null
+                  : (value) {
+                      if (value != null) {
+                        setState(() => _selectedPriority = value);
+                      }
+                    },
             ),
             const SizedBox(height: 16),
             OutlinedButton.icon(
-              onPressed: _pickDueDate,
+              onPressed: isSaving ? null : _pickDueDate,
               icon: const Icon(Icons.calendar_today),
               label: Text(
                 _dueDate == null
@@ -155,15 +164,17 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () => setState(() => _dueDate = null),
+                  onPressed: isSaving
+                      ? null
+                      : () => setState(() => _dueDate = null),
                   child: const Text('Quitar fecha'),
                 ),
               ),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: _submit,
+              onPressed: isSaving ? null : _submit,
               icon: const Icon(Icons.save),
-              label: const Text('Guardar tarea'),
+              label: Text(isSaving ? 'Guardando...' : 'Guardar tarea'),
             ),
           ],
         ),

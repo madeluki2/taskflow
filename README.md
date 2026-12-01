@@ -91,3 +91,11 @@ Se completó el flujo de escritura en `TaskApiService`, `RemoteTaskRepository` y
 * **Editar (`PATCH /todos/:id`):** En `TaskDetailScreen`, tanto el cambio de estado como el botón **Editar título** (con un `AlertDialog` validado a un mínimo de 3 caracteres) envían la modificación mediante `updateTask(...)`, mostrando *"Estado actualizado"* o *"Tarea actualizada"* al confirmar.
 * **Eliminar (`DELETE /todos/:id`):** El botón **Eliminar tarea** solicita confirmación previa mediante un `AlertDialog`; solo si el usuario confirma, ejecuta `deleteTask(task.id)` y regresa automáticamente a la lista principal (`context.pop()`).
 * **Nota sobre simulación en JSONPlaceholder:** La API pública `jsonplaceholder.typicode.com` **simula las operaciones de escritura** (`POST`, `PATCH` y `DELETE` devuelven códigos HTTP `201`/`200` válidos, pero no persisten cambios reales en su base de datos). Por ello, `RemoteTaskRepository` mantiene los cambios en la lista local en memoria hasta que se vuelve a recargar desde el servidor (`GET /todos`).
+
+## Manejo de errores de red/HTTP y control de envíos (`TaskFailure` e `isSaving`)
+
+Se incorporó la clase de dominio `TaskFailure` en `lib/core/task_failure.dart` para evitar exponer excepciones técnicas (`error.toString()`) directamente en la interfaz de usuario:
+
+* **Traducción de excepciones en `RemoteTaskRepository`:** Envuelve `getTasks()` capturando `DioException` y `FormatException` para distinguir fallos de tiempo de espera (*"El servidor tardó demasiado."*), errores de respuesta HTTP (*"La API respondió con HTTP 404."*), ausencia de conexión (*"Revisa tu conexión a internet."*) y formatos inválidos (*"La API devolvió datos inesperados."*).
+* **Control de envíos concurrentes (`isSaving`):** `TasksViewModel` gestiona una bandera `isSaving` durante `createTask`, `updateTask` y `deleteTask` con bloques `try / finally`, deshabilitando los botones de guardado, edición y eliminación en `TaskFormScreen` y `TaskDetailScreen` mientras espera la respuesta del servidor.
+* **Verificación de casos y recuperación:** Se comprobó el mensaje de error sin internet (modo *Offline*), el mensaje de error HTTP `404` mediante una ruta temporal (`/ruta-inexistente`) y la recuperación completa de las 20 tareas al restaurar `/todos` y pulsar **Reintentar**.
